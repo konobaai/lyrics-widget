@@ -4,6 +4,7 @@ struct ContentView: View {
     @AppStorage("keepsAwake") private var keepsAwake = true
     @State private var hasAccess = true
     @State private var session = LyricsSession()
+    @State private var songToFix: Song?
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,7 @@ struct ContentView: View {
             .navigationTitle("Lyrics")
             .safeAreaInset(edge: .bottom) { controls }
         }
+        .sheet(item: $songToFix) { LyricsPicker(song: $0, library: session.library) }
         .task {
             hasAccess = await NowPlaying.requestAccess()
             if hasAccess { await session.watch() }
@@ -59,6 +61,9 @@ struct ContentView: View {
         } else if let song = session.song {
             SongHeader(song: song)
             LyricsPreview(state: session.library.state, position: song.position)
+            if session.library.state != .loading {
+                Button("Wrong lyrics?") { songToFix = song }
+            }
         } else {
             ContentUnavailableView("No song playing", systemImage: "music.note",
                 description: Text("Play something in Apple Music."))

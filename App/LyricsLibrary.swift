@@ -43,6 +43,29 @@ final class LyricsLibrary {
         }
     }
 
+    /// Every different synced version of the song, closest length first.
+    func options(for song: Song) async throws -> [LyricsMatch] {
+        var matches = try await service.search(title: song.title, artist: song.artist)
+        if matches.isEmpty {
+            matches = try await service.search(title: LyricsService.simplified(song.title), artist: nil)
+        }
+        var seen: Set<String> = []
+        return matches.filter(\.isSynced).sorted { $0.lengthGap(to: song) < $1.lengthGap(to: song) }.filter {
+            // Many entries are copies. Keep one of each wording, unless the timing differs by a second or more.
+            let lines = Lyrics.parse($0.syncedLyrics ?? "")
+            let start = lines.first.map { Int($0.time) } ?? 0
+            return seen.insert("\(start)\n" + lines.map(\.text).joined(separator: "\n")).inserted
+        }
+    }
+
+    func choose(_ match: LyricsMatch, for song: Song) {
+        save(match, for: song)
+        guard song.key == current else { return }
+        task?.cancel()
+        retryAt = nil
+        state = Self.state(for: match)
+    }
+
     private static func state(for match: LyricsMatch) -> State {
         let lines = Lyrics.parse(match.syncedLyrics ?? "")
         guard !lines.isEmpty else { return match.instrumental == true ? .instrumental : .missing }
@@ -67,6 +90,7 @@ final class LyricsLibrary {
     }
 }
 
-extension Song {
+extension Song: Identifiable {
+    var id: String { key }
     var key: String { [title, artist, album, String(Int(duration.rounded()))].joined(separator: "\n") }
 }
