@@ -31,7 +31,11 @@ struct LyricsLiveActivity: Widget {
                     if isOn { SongClock(state: context.state) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if isOn { LyricLines(state: context.state, isStale: context.isStale) }
+                    if isOn {
+                        LyricLines(state: context.state, isStale: context.isStale)
+                            // Fills the Island to maxHeight. Without it, the Island resizes on every longer line.
+                            .frame(height: 92)
+                    }
                 }
             } compactLeading: {
                 if isOn { StatusIcon(isStale: context.isStale) }
@@ -41,6 +45,8 @@ struct LyricsLiveActivity: Widget {
                         .font(.caption2)
                         .lineLimit(1)
                         .frame(maxWidth: 96)
+                        .id(context.state.lineIndex)
+                        .transition(.push(from: .bottom))
                 }
             } minimal: {
                 if isOn { StatusIcon(isStale: context.isStale) }
@@ -68,6 +74,7 @@ private struct SongLabel: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            .contentTransition(.identity)
     }
 }
 
@@ -87,6 +94,7 @@ private struct SongClock: View {
         }
         .font(.caption.monospacedDigit())
         .multilineTextAlignment(.trailing)
+        .contentTransition(.identity)
         .frame(width: 48, alignment: .trailing)
     }
 }
@@ -96,20 +104,14 @@ private struct LyricLines: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(state.line)
-                .font(.largeTitle.bold())
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
-            Spacer(minLength: 0)
-            Text(isStale ? "Updates stopped" : state.nextLine)
-                .font(.title3)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(isStale ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-        }
-        .contentTransition(.opacity)
-        .typesettingLanguage(.init(identifier: state.language ?? "en"), isEnabled: state.language != nil)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        RollingLines(current: .init(id: state.lineIndex, text: state.line), next: next, language: state.language)
+            .overlay(alignment: .bottomLeading) {
+                if isStale { Text("Updates stopped").font(.subheadline.bold()).foregroundStyle(.orange) }
+            }
+    }
+
+    private var next: RollingLines.Line? {
+        guard !isStale, let index = state.nextIndex else { return nil }
+        return .init(id: index, text: state.nextLine)
     }
 }

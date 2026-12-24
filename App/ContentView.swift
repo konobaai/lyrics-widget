@@ -116,12 +116,11 @@ struct LyricsPreview: View {
         case .failed: Label("Couldn't load lyrics. Trying again soon.", systemImage: "wifi.exclamationmark")
                 .foregroundStyle(.secondary)
         case .ready(let lyrics):
-            let moment = lyrics.moment(at: position)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(moment.current).font(.title3.bold())
-                Text(moment.next).foregroundStyle(.secondary)
-            }
-            .typesettingLanguage(.init(identifier: lyrics.language ?? "en"), isEnabled: lyrics.language != nil)
+            let moment = lyrics.moment(at: position + LyricsSession.lead)
+            RollingLines(current: .init(id: moment.index ?? -1, text: moment.current),
+                         next: moment.nextIndex.map { .init(id: $0, text: moment.next) }, language: lyrics.language)
+                // A fixed height keeps the rest of the screen still while lines change.
+                .frame(height: 120)
         }
     }
 }
