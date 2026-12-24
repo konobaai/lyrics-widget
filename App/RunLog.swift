@@ -15,7 +15,7 @@ struct RunLog {
         let url = URL.documentsDirectory.appending(path: name)
         let frequent = ActivityAuthorizationInfo().frequentPushesEnabled
         let header = "# location=\(keepsAwake) frequentUpdates=\(frequent) ios=\(UIDevice.current.systemVersion)\n"
-            + "time,app,unlocked,pause,position\n"
+            + "time,app,unlocked,awake,pause,position\n"
         try? Data(header.utf8).write(to: url)
         file = try? FileHandle(forWritingTo: url)
         _ = try? file?.seekToEnd()
@@ -29,12 +29,12 @@ struct RunLog {
         return pause
     }
 
-    mutating func recordUpdate(pause: TimeInterval, position: TimeInterval) {
+    mutating func recordUpdate(pause: TimeInterval, position: TimeInterval, isAwake: Bool) {
         updates += 1
         let app = UIApplication.shared
         let state = app.applicationState == .background ? "background" : "foreground"
-        let row = String(format: "%.1f,%@,%d,%.2f,%.1f\n", Date.now.timeIntervalSince1970, state,
-                         app.isProtectedDataAvailable ? 1 : 0, pause, position)
+        let row = String(format: "%.1f,%@,%d,%d,%.2f,%.1f\n", Date.now.timeIntervalSince1970, state,
+                         app.isProtectedDataAvailable ? 1 : 0, isAwake ? 1 : 0, pause, position)
         try? file?.write(contentsOf: Data(row.utf8))
     }
 }

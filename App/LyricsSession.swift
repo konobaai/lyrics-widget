@@ -70,7 +70,7 @@ final class LyricsSession {
         for activity in Activity<LyricsAttributes>.activities {
             await activity.update(content(state))
         }
-        log?.recordUpdate(pause: pause, position: song?.position ?? 0)
+        log?.recordUpdate(pause: pause, position: song?.position ?? 0, isAwake: keeper.isHolding)
     }
 
     private func needsUpdate(_ new: LyricsAttributes.ContentState) -> Bool {

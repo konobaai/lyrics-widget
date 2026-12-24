@@ -24,7 +24,10 @@ enum NowPlaying {
     }
     #else
     static func requestAccess() async -> Bool {
-        await MPMediaLibrary.requestAuthorization() == .authorized
+        guard await MPMediaLibrary.requestAuthorization() == .authorized else { return false }
+        // Keeps the song and position current while Music is controlled from outside this app.
+        MPMusicPlayerController.systemMusicPlayer.beginGeneratingPlaybackNotifications()
+        return true
     }
 
     static func song() -> Song? {

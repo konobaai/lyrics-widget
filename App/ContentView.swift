@@ -11,6 +11,7 @@ struct ContentView: View {
                 Section {
                     TimelineView(.periodic(from: .now, by: 1)) { _ in nowPlaying }
                 }
+                if !keepsAwake || session.keeper.isDenied { frozenWarning }
                 Section {
                     Toggle("Keep running when locked", isOn: $keepsAwake)
                         .disabled(session.isRunning)
@@ -21,10 +22,6 @@ struct ContentView: View {
                     Toggle("Show in Dynamic Island", isOn: $session.showsInIsland)
                 } footer: {
                     Text("Touch and hold the Dynamic Island to see more. When this is off, lyrics stay on the Lock Screen only.")
-                }
-                if session.keeper.isDenied {
-                    Text("Location is off, so lyrics will stop when you lock the phone. You can allow it in Settings.")
-                        .foregroundStyle(.orange)
                 }
                 if let log = session.log {
                     Section("Test results") {
@@ -38,6 +35,20 @@ struct ContentView: View {
             .safeAreaInset(edge: .bottom) { controls }
         }
         .task { hasAccess = await NowPlaying.requestAccess() }
+    }
+
+    private var frozenWarning: some View {
+        Section {
+            Label("Lyrics will freeze when you leave this app", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+            if session.keeper.isDenied, let settings = URL(string: UIApplication.openSettingsURLString) {
+                Link("Allow location in Settings", destination: settings)
+            }
+        } footer: {
+            Text(session.keeper.isDenied
+                 ? "iOS pauses the app within seconds unless location is set to While Using the App."
+                 : "iOS pauses the app within seconds unless Keep running when locked is on.")
+        }
     }
 
     @ViewBuilder private var nowPlaying: some View {
