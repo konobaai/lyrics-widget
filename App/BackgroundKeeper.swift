@@ -5,7 +5,6 @@ import CoreLocation
 @Observable
 final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     private(set) var isDenied = false
-    private(set) var isHolding = false
 
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var isWanted = false
@@ -29,7 +28,6 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
 
     func stop() {
         isWanted = false
-        isHolding = false
         manager.stopUpdatingLocation()
         manager.allowsBackgroundLocationUpdates = false
     }
@@ -37,7 +35,7 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     private func startIfAllowed() {
         let status = manager.authorizationStatus
         isDenied = status == .denied || status == .restricted
-        isHolding = isWanted && (status == .authorizedWhenInUse || status == .authorizedAlways)
+        let isHolding = isWanted && (status == .authorizedWhenInUse || status == .authorizedAlways)
         guard isHolding else { return }
         manager.allowsBackgroundLocationUpdates = true
         manager.startUpdatingLocation()

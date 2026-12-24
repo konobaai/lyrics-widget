@@ -26,13 +26,6 @@ struct ContentView: View {
                 } footer: {
                     Text("Touch and hold the Dynamic Island to see more. When this is off, lyrics stay on the Lock Screen only.")
                 }
-                if let log = session.log {
-                    Section("Test results") {
-                        LabeledContent("Updates sent", value: log.updates, format: .number)
-                        LabeledContent("Longest pause",
-                                       value: "\(log.longestPause.formatted(.number.precision(.fractionLength(1)))) s")
-                    }
-                }
             }
             .navigationTitle("Lyrics")
             .tint(.accentColor)

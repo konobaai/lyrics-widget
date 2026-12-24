@@ -8,7 +8,6 @@ final class LyricsSession {
     private(set) var song: Song?
     private(set) var isRunning = false
     private(set) var problem: String?
-    private(set) var log: RunLog?
     var showsInIsland = UserDefaults.standard.object(forKey: "showsInIsland") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsInIsland, forKey: "showsInIsland") }
     }
@@ -53,7 +52,6 @@ final class LyricsSession {
         }
         lastSent = now
         isRunning = true
-        log = RunLog(keepsAwake: keepsAwake)
         if keepsAwake { keeper.start() }
     }
 
@@ -81,7 +79,6 @@ final class LyricsSession {
             lastSent = now
             return
         }
-        let pause = log?.tick() ?? 0
         let isAlive = Activity<LyricsAttributes>.activities.contains {
             $0.activityState == .active || $0.activityState == .stale
         }
@@ -95,7 +92,6 @@ final class LyricsSession {
         for activity in Activity<LyricsAttributes>.activities {
             await activity.update(content(now))
         }
-        log?.recordUpdate(pause: pause, position: song?.position ?? 0, isAwake: keeper.isHolding)
     }
 
     /// Hands the widgets a whole song at once. iOS limits how often they reload, so only do it when something changed.
