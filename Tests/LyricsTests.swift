@@ -64,3 +64,18 @@ struct PickingTests {
         #expect([match(1, latin, duration: 240)].best(for: song(duration: 0))?.id == 1)
     }
 }
+
+struct NameTests {
+    @Test(arguments: [
+        ("Song (feat. Someone)", "Song"), ("Song - Remastered 2011", "Song"), ("노래 [Live]", "노래"),
+        ("(Untitled)", "(Untitled)"), ("DDU-DU", "DDU-DU"),
+    ])
+    func simplifiesTitles(title: String, expected: String) {
+        #expect(LyricsService.simplified(title) == expected)
+    }
+
+    @Test(arguments: [("Some One & Other", "Some One"), ("山田 太郎", "山田太郎"), ("The Band", "The Band")])
+    func simplifiesArtists(artist: String, expected: String) {
+        #expect(LyricsService.simplifiedArtist(artist) == expected)
+    }
+}
