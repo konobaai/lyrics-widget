@@ -85,6 +85,8 @@ struct ContentView: View {
             } label: {
                 Text(session.isRunning ? "Stop Live Activity" : "Start Live Activity")
                     .frame(maxWidth: .infinity)
+                    // White in light mode, black on the lighter teal of dark mode.
+                    .foregroundStyle(Color(.systemBackground))
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
