@@ -1,0 +1,16 @@
+import ActivityKit
+import Foundation
+
+nonisolated struct LyricsAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var title: String
+        var artist: String
+        var line: String
+        var nextLine: String
+        /// The moment the song was at 0:00, so the system can run the clock without updates from the app.
+        var songStart: Date
+        var songEnd: Date
+        /// Set while the music is paused.
+        var pausedAt: Date?
+    }
+}
