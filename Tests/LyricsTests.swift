@@ -1,0 +1,66 @@
+import Testing
+@testable import LyricsWidget
+
+// All lines here are made up. Never add real lyrics to this file.
+struct ParsingTests {
+    @Test func readsStampsInOrder() {
+        let lines = Lyrics.parse("[ar:Someone]\r\n[01:02.50] second\r\n[00:01.00]first\n[00:05.00]\nno stamp")
+        #expect(lines == [.init(time: 1, text: "first"), .init(time: 5, text: ""), .init(time: 62.5, text: "second")])
+    }
+
+    @Test func readsRepeatsOffsetAndWordStamps() {
+        let lines = Lyrics.parse("[offset:+500]\n[00:10.00][00:20.00]<00:10.00>la <00:11.00>la")
+        #expect(lines == [.init(time: 9.5, text: "la la"), .init(time: 19.5, text: "la la")])
+    }
+
+    @Test func capsLongLines() {
+        #expect(Lyrics.parse("[00:01.00]" + String(repeating: "가", count: 5000)).first?.text.count == 200)
+    }
+
+    @Test func findsTheLineAfterAnyJump() {
+        let lyrics = Lyrics(lines: Lyrics.parse("[00:10.00]one\n[00:20.00]\n[00:30.00]three"), language: nil)
+        #expect(lyrics.moment(at: 0) == .init(index: nil, current: "♪", next: "one", changesAt: 10))
+        #expect(lyrics.moment(at: 10) == .init(index: 0, current: "one", next: "three", changesAt: 20))
+        #expect(lyrics.moment(at: 25) == .init(index: 1, current: "♪", next: "three", changesAt: 30))
+        #expect(lyrics.moment(at: 99) == .init(index: 2, current: "three", next: "", changesAt: nil))
+        #expect(Lyrics(lines: [], language: nil).moment(at: 5).current == "♪")
+    }
+}
+
+struct PickingTests {
+    private let korean = "[00:01.00]만든 가사 줄 oh yeah"
+    private let japanese = "[00:01.00]つくった歌詞の行"
+    private let latin = "[00:01.00]made up line"
+
+    private func match(_ id: Int, _ text: String?, album: String = "Hits", duration: Double? = 200) -> LyricsMatch {
+        .init(id: id, trackName: "Song", artistName: "Artist", albumName: album, duration: duration,
+              instrumental: false, syncedLyrics: text)
+    }
+
+    private func song(_ title: String = "Song", album: String = "Album", duration: Double = 200) -> Song {
+        .init(title: title, artist: "Artist", album: album, duration: duration, position: 0, isPlaying: true)
+    }
+
+    @Test func prefersOriginalScriptOverRomanized() {
+        let matches = [match(1, latin), match(2, latin), match(3, japanese), match(4, latin)]
+        #expect(matches.best(for: song())?.id == 3)
+    }
+
+    @Test func ignoresALoneTranslationOfAnEnglishSong() {
+        let matches = [match(1, korean)] + (2...10).map { match($0, latin) }
+        #expect(matches.best(for: song())?.id == 2)
+    }
+
+    @Test func separatesKoreanAndJapaneseVersions() {
+        let matches = [match(1, japanese), match(2, japanese), match(3, korean, album: "Album")]
+        #expect(matches.best(for: song())?.id == 3)
+        #expect(matches.best(for: song("Song (Japanese Ver.)"))?.id == 1)
+        #expect(matches.best(for: song("만든 노래"))?.id == 3)
+    }
+
+    @Test func rejectsWrongLengthAndUnsyncedEntries() {
+        #expect([match(1, latin, duration: 240), match(2, nil), match(3, latin, duration: nil)].best(for: song()) == nil)
+        #expect([match(1, latin, duration: 203), match(2, latin, duration: 201)].best(for: song())?.id == 2)
+        #expect([match(1, latin, duration: 240)].best(for: song(duration: 0))?.id == 1)
+    }
+}

@@ -18,6 +18,13 @@
 			remoteGlobalIDString = A40000000000000000000002;
 			remoteInfo = LyricsWidgetExtension;
 		};
+		A11000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A40000000000000000000001;
+			remoteInfo = LyricsWidget;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -40,17 +47,20 @@
 		A20000000000000000000003 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		A20000000000000000000004 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		A20000000000000000000005 /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		A20000000000000000000006 /* LyricsWidgetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LyricsWidgetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A30000000000000000000003 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
 		A30000000000000000000004 /* Widget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Widget; sourceTree = "<group>"; };
 		A30000000000000000000005 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		A30000000000000000000007 /* Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A50000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A50000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A50000000000000000000009 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -60,6 +70,7 @@
 				A30000000000000000000003 /* App */,
 				A30000000000000000000004 /* Widget */,
 				A30000000000000000000005 /* Shared */,
+				A30000000000000000000007 /* Tests */,
 				A30000000000000000000006 /* Config */,
 				A30000000000000000000002 /* Products */,
 			);
@@ -70,6 +81,7 @@
 			children = (
 				A20000000000000000000001 /* LyricsWidget.app */,
 				A20000000000000000000002 /* LyricsWidgetExtension.appex */,
+				A20000000000000000000006 /* LyricsWidgetTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -131,6 +143,26 @@
 			productReference = A20000000000000000000002 /* LyricsWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A40000000000000000000003 /* LyricsWidgetTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60000000000000000000004 /* Build configuration list for PBXNativeTarget "LyricsWidgetTests" */;
+			buildPhases = (
+				A50000000000000000000008 /* Sources */,
+				A50000000000000000000009 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A12000000000000000000002 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A30000000000000000000007 /* Tests */,
+			);
+			name = LyricsWidgetTests;
+			productName = LyricsWidgetTests;
+			productReference = A20000000000000000000006 /* LyricsWidgetTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -140,6 +172,11 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2720;
 				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A40000000000000000000003 = {
+						TestTargetID = A40000000000000000000001;
+					};
+				};
 			};
 			buildConfigurationList = A60000000000000000000001 /* Build configuration list for PBXProject "LyricsWidget" */;
 			developmentRegion = en;
@@ -157,6 +194,7 @@
 			targets = (
 				A40000000000000000000001 /* LyricsWidget */,
 				A40000000000000000000002 /* LyricsWidgetExtension */,
+				A40000000000000000000003 /* LyricsWidgetTests */,
 			);
 		};
 /* End PBXProject section */
@@ -169,6 +207,7 @@
 /* Begin PBXSourcesBuildPhase section */
 		A50000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A50000000000000000000004 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A50000000000000000000008 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -176,6 +215,11 @@
 			isa = PBXTargetDependency;
 			target = A40000000000000000000002 /* LyricsWidgetExtension */;
 			targetProxy = A11000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		A12000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A40000000000000000000001 /* LyricsWidget */;
+			targetProxy = A11000000000000000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -279,6 +323,24 @@
 			};
 			name = Release;
 		};
+		A70000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.konobaai.lyricswidget.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LyricsWidget.app/LyricsWidget";
+			};
+			name = Debug;
+		};
+		A70000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.konobaai.lyricswidget.tests;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LyricsWidget.app/LyricsWidget";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -305,6 +367,15 @@
 			buildConfigurations = (
 				A70000000000000000000005 /* Debug */,
 				A70000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A60000000000000000000004 /* Build configuration list for PBXNativeTarget "LyricsWidgetTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A70000000000000000000007 /* Debug */,
+				A70000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,9 +1,10 @@
 import Foundation
 import MediaPlayer
 
-struct Song: Equatable {
+nonisolated struct Song: Equatable {
     let title: String
     let artist: String
+    let album: String
     let duration: TimeInterval
     let position: TimeInterval
     let isPlaying: Bool
@@ -19,7 +20,7 @@ enum NowPlaying {
 
     static func song() -> Song? {
         let elapsed = Date.now.timeIntervalSince(launch)
-        return Song(title: "Sample Song", artist: "Simulator", duration: 240,
+        return Song(title: "Sample Song", artist: "Simulator", album: "", duration: 240,
                     position: elapsed.truncatingRemainder(dividingBy: 240), isPlaying: true)
     }
     #else
@@ -35,7 +36,7 @@ enum NowPlaying {
         guard let item = player.nowPlayingItem else { return nil }
         // currentPlaybackTime is NaN while a streamed song is still loading.
         let position = player.currentPlaybackTime
-        return Song(title: item.title ?? "Unknown song", artist: item.artist ?? "",
+        return Song(title: item.title ?? "Unknown song", artist: item.artist ?? "", album: item.albumTitle ?? "",
                     duration: item.playbackDuration, position: position.isFinite ? position : 0,
                     isPlaying: player.playbackState == .playing)
     }
