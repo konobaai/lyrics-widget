@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var hasAccess = true
+    @State private var session = LyricsSession()
 
     var body: some View {
         NavigationStack {
@@ -17,8 +18,26 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Lyrics")
+            .safeAreaInset(edge: .bottom) { controls }
         }
         .task { hasAccess = await NowPlaying.requestAccess() }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            if let problem = session.problem {
+                Text(problem).font(.footnote).foregroundStyle(.red)
+            }
+            Button {
+                Task { session.isRunning ? await session.stop() : await session.start() }
+            } label: {
+                Text(session.isRunning ? "Stop Live Activity" : "Start Live Activity")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+        }
+        .padding()
     }
 }
 
