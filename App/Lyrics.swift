@@ -65,6 +65,12 @@ nonisolated struct LyricsMatch: Codable, Equatable, Identifiable {
     var isSynced: Bool { syncedLyrics?.isEmpty == false }
     var language: String? { Self.language(of: syncedLyrics ?? "") }
 
+    /// Some entries follow every line with a romanized or translated copy at the same time.
+    var hasDoubledLines: Bool {
+        let times = Lyrics.parse(syncedLyrics ?? "").map(\.time)
+        return Set(times).count * 4 < times.count * 3
+    }
+
     /// Songs often mix in English, so a tenth of the letters is enough to call it Japanese or Korean.
     static func language(of text: String) -> String? {
         var korean = 0, japanese = 0, total = 0
@@ -98,7 +104,8 @@ nonisolated extension [LyricsMatch] {
     }
 
     private func closest(to song: Song) -> LyricsMatch? {
-        self.min { a, b in
+        let clean = filter { !$0.hasDoubledLines }
+        return (clean.isEmpty ? self : clean).min { a, b in
             let sameAlbum = (a.isSameAlbum(as: song), b.isSameAlbum(as: song))
             return sameAlbum.0 == sameAlbum.1 ? a.lengthGap(to: song) < b.lengthGap(to: song) : sameAlbum.0
         }

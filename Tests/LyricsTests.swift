@@ -58,6 +58,12 @@ struct PickingTests {
         #expect(matches.best(for: song("만든 노래"))?.id == 3)
     }
 
+    @Test func skipsEntriesWithRomanizedCopies() {
+        let doubled = "[00:01.00]つくった歌詞\n[00:01.00]tsukutta kashi\n[00:05.00]つぎの行\n[00:05.00]tsugi no gyou"
+        #expect([match(1, doubled), match(2, japanese)].best(for: song())?.id == 2)
+        #expect([match(1, doubled)].best(for: song())?.id == 1)
+    }
+
     @Test func rejectsWrongLengthAndUnsyncedEntries() {
         #expect([match(1, latin, duration: 240), match(2, nil), match(3, latin, duration: nil)].best(for: song()) == nil)
         #expect([match(1, latin, duration: 203), match(2, latin, duration: 201)].best(for: song())?.id == 2)
