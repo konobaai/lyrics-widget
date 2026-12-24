@@ -14,7 +14,10 @@ struct ContentView: View {
                 Section("Theme") { ThemePicker(selection: $session.theme, albumColor: session.albumColor) }
                 Section {
                     Toggle("Keep running when locked", isOn: $keepsAwake)
-                        .disabled(session.isRunning)
+                        .onChange(of: keepsAwake) {
+                            guard session.isRunning else { return }
+                            keepsAwake ? session.keeper.start() : session.keeper.stop()
+                        }
                 } footer: {
                     Text("Uses your approximate location only to stay awake. It is never saved or sent.")
                 }
@@ -118,9 +121,7 @@ struct LyricsPreview: View {
         case .failed: Label("Couldn't load lyrics. Trying again soon.", systemImage: "wifi.exclamationmark")
                 .foregroundStyle(.secondary)
         case .ready(let lyrics):
-            let moment = lyrics.moment(at: position + LyricsSession.lead)
-            RollingLines(current: .init(id: moment.index ?? -1, text: moment.current),
-                         next: moment.nextIndex.map { .init(id: $0, text: moment.next) }, language: lyrics.language)
+            RollingLines(lines: lyrics.upcoming(2, at: position + Lyrics.lead), language: lyrics.language)
                 // A fixed height keeps the rest of the screen still while lines change.
                 .frame(height: 120)
         }
