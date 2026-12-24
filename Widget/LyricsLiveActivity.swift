@@ -3,6 +3,9 @@ import SwiftUI
 import WidgetKit
 
 struct LyricsLiveActivity: Widget {
+    /// iOS cuts off anything taller than this.
+    private static let maxHeight: CGFloat = 160
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LyricsAttributes.self) { context in
             VStack(alignment: .leading, spacing: 8) {
@@ -14,14 +17,15 @@ struct LyricsLiveActivity: Widget {
                 LyricLines(state: context.state, isStale: context.isStale)
             }
             .padding()
+            .frame(height: LyricsLiveActivity.maxHeight)
         } dynamicIsland: { context in
             let isOn = context.state.showsInIsland
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    if isOn { Image(systemName: "music.note").accessibilityHidden(true) }
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    if isOn { SongLabel(state: context.state) }
+                    if isOn {
+                        SongLabel(state: context.state)
+                            .dynamicIsland(verticalPlacement: .belowIfTooWide)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if isOn { SongClock(state: context.state) }
@@ -41,6 +45,8 @@ struct LyricsLiveActivity: Widget {
             } minimal: {
                 if isOn { StatusIcon(isStale: context.isStale) }
             }
+            // The default margins let the rounded corners clip the clock and the bottom line.
+            .contentMargins(.all, 24, for: .expanded)
         }
     }
 }
@@ -82,14 +88,19 @@ private struct LyricLines: View {
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(state.line).font(.title3.bold()).lineLimit(2)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(state.line)
+                .font(.largeTitle.bold())
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
             Text(isStale ? "Updates stopped" : state.nextLine)
-                .font(.subheadline)
+                .font(.title3)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(isStale ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 .lineLimit(1)
         }
         .contentTransition(.opacity)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
