@@ -4,9 +4,17 @@
 <dict>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Lyrics reads the song playing in Apple Music so it can show the matching lyrics.</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lyrics uses your approximate location only to keep running while your iPhone is locked. It is never saved or sent.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 </dict>
 </plist>

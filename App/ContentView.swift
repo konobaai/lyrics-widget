@@ -1,20 +1,32 @@
 import SwiftUI
 
 struct ContentView: View {
+    @AppStorage("keepsAwake") private var keepsAwake = true
     @State private var hasAccess = true
     @State private var session = LyricsSession()
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                if !hasAccess {
-                    ContentUnavailableView("Music access is off", systemImage: "lock",
-                        description: Text("Turn on Media & Apple Music for Lyrics in Settings."))
-                } else if let song = NowPlaying.song() {
-                    SongHeader(song: song).padding()
-                } else {
-                    ContentUnavailableView("No song playing", systemImage: "music.note",
-                        description: Text("Play something in Apple Music."))
+            Form {
+                Section {
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in nowPlaying }
+                }
+                Section {
+                    Toggle("Keep running when locked", isOn: $keepsAwake)
+                        .disabled(session.isRunning)
+                } footer: {
+                    Text("Uses your approximate location only to stay awake. It is never saved or sent.")
+                }
+                if session.keeper.isDenied {
+                    Text("Location is off, so lyrics will stop when you lock the phone. You can allow it in Settings.")
+                        .foregroundStyle(.orange)
+                }
+                if let log = session.log {
+                    Section("Test results") {
+                        LabeledContent("Updates sent", value: log.updates, format: .number)
+                        LabeledContent("Longest pause",
+                                       value: "\(log.longestPause.formatted(.number.precision(.fractionLength(1)))) s")
+                    }
                 }
             }
             .navigationTitle("Lyrics")
@@ -23,13 +35,25 @@ struct ContentView: View {
         .task { hasAccess = await NowPlaying.requestAccess() }
     }
 
+    @ViewBuilder private var nowPlaying: some View {
+        if !hasAccess {
+            ContentUnavailableView("Music access is off", systemImage: "lock",
+                description: Text("Turn on Media & Apple Music for Lyrics in Settings."))
+        } else if let song = NowPlaying.song() {
+            SongHeader(song: song)
+        } else {
+            ContentUnavailableView("No song playing", systemImage: "music.note",
+                description: Text("Play something in Apple Music."))
+        }
+    }
+
     private var controls: some View {
         VStack(spacing: 12) {
             if let problem = session.problem {
                 Text(problem).font(.footnote).foregroundStyle(.red)
             }
             Button {
-                Task { session.isRunning ? await session.stop() : await session.start() }
+                Task { session.isRunning ? await session.stop() : await session.start(keepsAwake: keepsAwake) }
             } label: {
                 Text(session.isRunning ? "Stop Live Activity" : "Start Live Activity")
                     .frame(maxWidth: .infinity)

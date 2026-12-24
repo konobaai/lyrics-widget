@@ -6,11 +6,13 @@ import Foundation
 final class LyricsSession {
     private(set) var isRunning = false
     private(set) var problem: String?
+    private(set) var log: RunLog?
+    let keeper = BackgroundKeeper()
 
     private var lastSent: LyricsAttributes.ContentState?
     private var loop: Task<Void, Never>?
 
-    func start() async {
+    func start(keepsAwake: Bool) async {
         guard !isRunning else { return }
         problem = nil
         // An activity can outlive the app that started it, so clear any left from an earlier run.
@@ -24,6 +26,8 @@ final class LyricsSession {
         }
         lastSent = state
         isRunning = true
+        log = RunLog(keepsAwake: keepsAwake)
+        if keepsAwake { keeper.start() }
         loop = Task {
             while !Task.isCancelled {
                 await tick()
@@ -36,6 +40,7 @@ final class LyricsSession {
         loop?.cancel()
         loop = nil
         isRunning = false
+        keeper.stop()
         await endAll()
     }
 
@@ -46,6 +51,7 @@ final class LyricsSession {
     }
 
     private func tick() async {
+        let pause = log?.tick() ?? 0
         let isAlive = Activity<LyricsAttributes>.activities.contains {
             $0.activityState == .active || $0.activityState == .stale
         }
@@ -54,12 +60,15 @@ final class LyricsSession {
             await stop()
             return
         }
-        let state = contentState(for: NowPlaying.song())
+        let song = NowPlaying.song()
+        let state = contentState(for: song)
         guard needsUpdate(state) else { return }
         lastSent = state
         for activity in Activity<LyricsAttributes>.activities {
             await activity.update(content(state))
         }
+        let accepted = Activity<LyricsAttributes>.activities.contains { $0.content.state.line == state.line }
+        log?.recordUpdate(pause: pause, position: song?.position ?? 0, accepted: accepted)
     }
 
     private func needsUpdate(_ new: LyricsAttributes.ContentState) -> Bool {
