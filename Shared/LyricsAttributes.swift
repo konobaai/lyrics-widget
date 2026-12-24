@@ -7,6 +7,8 @@ nonisolated struct LyricsAttributes: ActivityAttributes {
         var artist: String
         var line: String
         var nextLine: String
+        /// "ja" or "ko", so shared characters are drawn the way that language writes them.
+        var language: String?
         /// The moment the song was at 0:00, so the system can run the clock without updates from the app.
         var songStart: Date
         var songEnd: Date

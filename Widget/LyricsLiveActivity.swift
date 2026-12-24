@@ -109,6 +109,7 @@ private struct LyricLines: View {
                 .lineLimit(1)
         }
         .contentTransition(.opacity)
+        .typesettingLanguage(.init(identifier: state.language ?? "en"), isEnabled: state.language != nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

@@ -4,6 +4,7 @@ import Foundation
 /// Follows the current song and keeps one Live Activity in step with it.
 @Observable
 final class LyricsSession {
+    private(set) var song: Song?
     private(set) var isRunning = false
     private(set) var problem: String?
     private(set) var log: RunLog?
@@ -11,37 +12,47 @@ final class LyricsSession {
         didSet { UserDefaults.standard.set(showsInIsland, forKey: "showsInIsland") }
     }
     let keeper = BackgroundKeeper()
+    let library = LyricsLibrary()
 
-    private var lastSent: LyricsAttributes.ContentState?
-    private var loop: Task<Void, Never>?
+    private var lastSent: Snapshot?
+
+    /// What the song is showing right now.
+    private struct Snapshot {
+        var state: LyricsAttributes.ContentState
+        var lineIndex: Int?
+        /// Song time of the next change, or nil when nothing more will change.
+        var changesAt: TimeInterval?
+    }
+
+    /// Runs for as long as the app is open, and in the background while location keeps the app awake.
+    func watch() async {
+        while !Task.isCancelled {
+            await tick()
+            // Wake right on the next line, but look at least twice a second for skips and song changes.
+            let untilNext = lastSent?.changesAt.map { $0 - (song?.position ?? 0) } ?? 0.5
+            try? await Task.sleep(for: .seconds(min(0.5, max(0.05, untilNext))))
+        }
+    }
 
     func start(keepsAwake: Bool) async {
         guard !isRunning else { return }
         problem = nil
         // An activity can outlive the app that started it, so clear any left from an earlier run.
         await endAll()
-        let state = contentState(for: NowPlaying.song())
+        let now = snapshot()
         do {
-            _ = try Activity.request(attributes: LyricsAttributes(), content: content(state))
+            _ = try Activity.request(attributes: LyricsAttributes(), content: content(now))
         } catch {
             problem = "Couldn't start the Live Activity: \(error.localizedDescription)"
             return
         }
-        lastSent = state
+        lastSent = now
         isRunning = true
         log = RunLog(keepsAwake: keepsAwake)
         if keepsAwake { keeper.start() }
-        loop = Task {
-            while !Task.isCancelled {
-                await tick()
-                try? await Task.sleep(for: .milliseconds(500))
-            }
-        }
     }
 
     func stop() async {
-        loop?.cancel()
-        loop = nil
         isRunning = false
         keeper.stop()
         await endAll()
@@ -54,6 +65,13 @@ final class LyricsSession {
     }
 
     private func tick() async {
+        song = NowPlaying.song()
+        if let song { library.follow(song) }
+        let now = snapshot()
+        guard isRunning else {
+            lastSent = now
+            return
+        }
         let pause = log?.tick() ?? 0
         let isAlive = Activity<LyricsAttributes>.activities.contains {
             $0.activityState == .active || $0.activityState == .stale
@@ -63,42 +81,57 @@ final class LyricsSession {
             await stop()
             return
         }
-        let song = NowPlaying.song()
-        let state = contentState(for: song)
-        guard needsUpdate(state) else { return }
-        lastSent = state
+        guard needsUpdate(now) else { return }
+        lastSent = now
         for activity in Activity<LyricsAttributes>.activities {
-            await activity.update(content(state))
+            await activity.update(content(now))
         }
         log?.recordUpdate(pause: pause, position: song?.position ?? 0, isAwake: keeper.isHolding)
     }
 
-    private func needsUpdate(_ new: LyricsAttributes.ContentState) -> Bool {
+    private func needsUpdate(_ new: Snapshot) -> Bool {
         guard let old = lastSent else { return true }
-        let isPaused = new.pausedAt != nil
+        let isPaused = new.state.pausedAt != nil
         // While playing, the start moves only when someone seeks. While paused, it drifts and means nothing.
-        let seeked = !isPaused && abs(new.songStart.timeIntervalSince(old.songStart)) > 1
-        return new.title != old.title || new.line != old.line || isPaused != (old.pausedAt != nil) || seeked
-            || new.showsInIsland != old.showsInIsland
+        let seeked = !isPaused && abs(new.state.songStart.timeIntervalSince(old.state.songStart)) > 1
+        return seeked || isPaused != (old.state.pausedAt != nil) || new.lineIndex != old.lineIndex
+            || new.state.line != old.state.line || new.state.nextLine != old.state.nextLine
+            || new.state.title != old.state.title || new.state.artist != old.state.artist
+            || new.state.showsInIsland != old.state.showsInIsland
     }
 
-    private func contentState(for song: Song?) -> LyricsAttributes.ContentState {
+    private func snapshot() -> Snapshot {
         let now = Date.now
         guard let song else {
-            return .init(title: "Waiting for music", artist: "", line: "Play something in Apple Music",
-                         nextLine: "", songStart: now, songEnd: now, position: 0, pausedAt: now,
-                         showsInIsland: showsInIsland)
+            return Snapshot(state: .init(title: "Waiting for music", artist: "", line: "Play something in Apple Music",
+                                         nextLine: "", songStart: now, songEnd: now, position: 0, pausedAt: now,
+                                         showsInIsland: showsInIsland))
         }
-        let lines = PlaceholderLyrics.lines(at: song.position)
         let start = now.addingTimeInterval(-song.position)
-        return .init(title: song.title, artist: song.artist, line: lines.current, nextLine: lines.next,
-                     songStart: start, songEnd: start.addingTimeInterval(max(song.duration, song.position)),
-                     position: song.position,
-                     pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
+        var state = LyricsAttributes.ContentState(
+            title: song.title, artist: song.artist, line: "", nextLine: "",
+            songStart: start, songEnd: start.addingTimeInterval(max(song.duration, song.position)),
+            position: song.position, pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
+        switch library.state {
+        case .ready(let lyrics):
+            let moment = lyrics.moment(at: song.position)
+            state.line = moment.current
+            state.nextLine = moment.next
+            state.language = lyrics.language
+            return Snapshot(state: state, lineIndex: moment.index, changesAt: moment.changesAt)
+        case .loading: state.line = "Finding lyrics…"
+        case .instrumental: state.line = "Instrumental"
+        case .missing: state.line = "No lyrics found"
+        case .failed: state.line = "Couldn't load lyrics"
+        }
+        return Snapshot(state: state)
     }
 
-    private func content(_ state: LyricsAttributes.ContentState) -> ActivityContent<LyricsAttributes.ContentState> {
-        // With no update for this long while music plays, the Live Activity labels itself as out of date.
-        ActivityContent(state: state, staleDate: state.pausedAt == nil ? .now.addingTimeInterval(15) : nil)
+    private func content(_ now: Snapshot) -> ActivityContent<LyricsAttributes.ContentState> {
+        // If the next line is overdue by this much, the Live Activity labels itself as out of date.
+        let grace: TimeInterval = 10
+        let due = now.changesAt.map { now.state.songStart.addingTimeInterval($0) } ?? now.state.songEnd
+        return ActivityContent(state: now.state,
+                               staleDate: now.state.pausedAt == nil ? max(due, .now).addingTimeInterval(grace) : nil)
     }
 }

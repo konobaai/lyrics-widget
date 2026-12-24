@@ -8,9 +8,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in nowPlaying }
-                }
+                Section { nowPlaying }
                 if !keepsAwake || session.keeper.isDenied { frozenWarning }
                 Section {
                     Toggle("Keep running when locked", isOn: $keepsAwake)
@@ -34,7 +32,10 @@ struct ContentView: View {
             .navigationTitle("Lyrics")
             .safeAreaInset(edge: .bottom) { controls }
         }
-        .task { hasAccess = await NowPlaying.requestAccess() }
+        .task {
+            hasAccess = await NowPlaying.requestAccess()
+            if hasAccess { await session.watch() }
+        }
     }
 
     private var frozenWarning: some View {
@@ -55,8 +56,9 @@ struct ContentView: View {
         if !hasAccess {
             ContentUnavailableView("Music access is off", systemImage: "lock",
                 description: Text("Turn on Media & Apple Music for Lyrics in Settings."))
-        } else if let song = NowPlaying.song() {
+        } else if let song = session.song {
             SongHeader(song: song)
+            LyricsPreview(state: session.library.state, position: song.position)
         } else {
             ContentUnavailableView("No song playing", systemImage: "music.note",
                 description: Text("Play something in Apple Music."))
@@ -94,5 +96,27 @@ struct SongHeader: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+}
+
+struct LyricsPreview: View {
+    let state: LyricsLibrary.State
+    let position: TimeInterval
+
+    var body: some View {
+        switch state {
+        case .loading: Label("Finding lyrics…", systemImage: "magnifyingglass").foregroundStyle(.secondary)
+        case .instrumental: Label("Instrumental", systemImage: "pianokeys").foregroundStyle(.secondary)
+        case .missing: Label("No lyrics found for this song", systemImage: "text.badge.xmark").foregroundStyle(.secondary)
+        case .failed: Label("Couldn't load lyrics. Trying again soon.", systemImage: "wifi.exclamationmark")
+                .foregroundStyle(.secondary)
+        case .ready(let lyrics):
+            let moment = lyrics.moment(at: position)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(moment.current).font(.title3.bold())
+                Text(moment.next).foregroundStyle(.secondary)
+            }
+            .typesettingLanguage(.init(identifier: lyrics.language ?? "en"), isEnabled: lyrics.language != nil)
+        }
     }
 }

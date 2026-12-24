@@ -13,15 +13,20 @@ nonisolated struct Song: Equatable {
 /// Reads whatever the Music app is playing. Never controls playback.
 enum NowPlaying {
     #if targetEnvironment(simulator)
-    // The simulator has no Music app, so pretend a four-minute song loops from launch.
+    // The simulator has no Music app, so act out one song after another, each with a skip halfway.
     private static let launch = Date.now
+    private static let songs = [
+        ("アイドル", "YOASOBI", 213.0), ("Ditto", "NewJeans", 186.0), ("Shape of You", "Ed Sheeran", 234.0),
+    ]
 
     static func requestAccess() async -> Bool { true }
 
     static func song() -> Song? {
         let elapsed = Date.now.timeIntervalSince(launch)
-        return Song(title: "Sample Song", artist: "Simulator", album: "", duration: 240,
-                    position: elapsed.truncatingRemainder(dividingBy: 240), isPlaying: true)
+        let (title, artist, duration) = songs[Int(elapsed / 40) % songs.count]
+        let played = elapsed.truncatingRemainder(dividingBy: 40)
+        return Song(title: title, artist: artist, album: "", duration: duration,
+                    position: 20 + played + (played > 20 ? 60 : 0), isPlaying: true)
     }
     #else
     static func requestAccess() async -> Bool {
