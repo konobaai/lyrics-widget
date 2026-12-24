@@ -7,6 +7,9 @@ final class LyricsSession {
     private(set) var isRunning = false
     private(set) var problem: String?
     private(set) var log: RunLog?
+    var showsInIsland = UserDefaults.standard.object(forKey: "showsInIsland") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsInIsland, forKey: "showsInIsland") }
+    }
     let keeper = BackgroundKeeper()
 
     private var lastSent: LyricsAttributes.ContentState?
@@ -77,19 +80,21 @@ final class LyricsSession {
         // While playing, the start moves only when someone seeks. While paused, it drifts and means nothing.
         let seeked = !isPaused && abs(new.songStart.timeIntervalSince(old.songStart)) > 1
         return new.title != old.title || new.line != old.line || isPaused != (old.pausedAt != nil) || seeked
+            || new.showsInIsland != old.showsInIsland
     }
 
     private func contentState(for song: Song?) -> LyricsAttributes.ContentState {
         let now = Date.now
         guard let song else {
             return .init(title: "Waiting for music", artist: "", line: "Play something in Apple Music",
-                         nextLine: "", songStart: now, songEnd: now, pausedAt: now)
+                         nextLine: "", songStart: now, songEnd: now, pausedAt: now,
+                         showsInIsland: showsInIsland)
         }
         let lines = PlaceholderLyrics.lines(at: song.position)
         let start = now.addingTimeInterval(-song.position)
         return .init(title: song.title, artist: song.artist, line: lines.current, nextLine: lines.next,
                      songStart: start, songEnd: start.addingTimeInterval(max(song.duration, song.position)),
-                     pausedAt: song.isPlaying ? nil : now)
+                     pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
     }
 
     private func content(_ state: LyricsAttributes.ContentState) -> ActivityContent<LyricsAttributes.ContentState> {

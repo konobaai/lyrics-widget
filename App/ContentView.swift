@@ -17,6 +17,11 @@ struct ContentView: View {
                 } footer: {
                     Text("Uses your approximate location only to stay awake. It is never saved or sent.")
                 }
+                Section {
+                    Toggle("Show in Dynamic Island", isOn: $session.showsInIsland)
+                } footer: {
+                    Text("Touch and hold the Dynamic Island to see more. When this is off, lyrics stay on the Lock Screen only.")
+                }
                 if session.keeper.isDenied {
                     Text("Location is off, so lyrics will stop when you lock the phone. You can allow it in Settings.")
                         .foregroundStyle(.orange)

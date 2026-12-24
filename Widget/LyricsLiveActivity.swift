@@ -15,32 +15,42 @@ struct LyricsLiveActivity: Widget {
             }
             .padding()
         } dynamicIsland: { context in
-            DynamicIsland {
+            let isOn = context.state.showsInIsland
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "music.note").accessibilityHidden(true)
+                    if isOn { Image(systemName: "music.note").accessibilityHidden(true) }
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    SongLabel(state: context.state)
+                    if isOn { SongLabel(state: context.state) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    SongClock(state: context.state)
+                    if isOn { SongClock(state: context.state) }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    LyricLines(state: context.state, isStale: context.isStale)
+                    if isOn { LyricLines(state: context.state, isStale: context.isStale) }
                 }
             } compactLeading: {
-                Image(systemName: context.isStale ? "exclamationmark.triangle" : "music.note")
-                    .accessibilityLabel(context.isStale ? "Lyrics out of date" : "Lyrics")
+                if isOn { StatusIcon(isStale: context.isStale) }
             } compactTrailing: {
-                Text(context.state.line)
-                    .font(.caption2)
-                    .lineLimit(1)
-                    .frame(maxWidth: 96)
+                if isOn {
+                    Text(context.state.line)
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .frame(maxWidth: 96)
+                }
             } minimal: {
-                Image(systemName: context.isStale ? "exclamationmark.triangle" : "music.note")
-                    .accessibilityLabel(context.isStale ? "Lyrics out of date" : "Lyrics")
+                if isOn { StatusIcon(isStale: context.isStale) }
             }
         }
+    }
+}
+
+private struct StatusIcon: View {
+    let isStale: Bool
+
+    var body: some View {
+        Image(systemName: isStale ? "exclamationmark.triangle" : "music.note")
+            .accessibilityLabel(isStale ? "Lyrics out of date" : "Lyrics")
     }
 }
 

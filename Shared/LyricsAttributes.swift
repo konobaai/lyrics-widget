@@ -12,5 +12,7 @@ nonisolated struct LyricsAttributes: ActivityAttributes {
         var songEnd: Date
         /// Set while the music is paused.
         var pausedAt: Date?
+        /// iOS has no way to hide the Dynamic Island, so turning it off leaves it empty instead.
+        var showsInIsland = true
     }
 }
