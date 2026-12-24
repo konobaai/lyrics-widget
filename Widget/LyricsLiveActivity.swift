@@ -71,15 +71,23 @@ private struct SongLabel: View {
     }
 }
 
-/// Runs on the system's clock, so it stays right even when the app stops sending updates.
 private struct SongClock: View {
+    @Environment(\.isLuminanceReduced) private var isDimmed
     let state: LyricsAttributes.ContentState
 
     var body: some View {
-        Text(timerInterval: state.songStart...state.songEnd, pauseTime: state.pausedAt, countsDown: false)
-            .font(.caption.monospacedDigit())
-            .multilineTextAlignment(.trailing)
-            .frame(width: 48, alignment: .trailing)
+        Group {
+            if isDimmed {
+                // On the dimmed always-on screen iOS shows a running clock as "1:--",
+                // so show the exact time of the latest lyric line instead.
+                Text(Duration.seconds(state.position), format: .time(pattern: .minuteSecond))
+            } else {
+                Text(timerInterval: state.songStart...state.songEnd, pauseTime: state.pausedAt, countsDown: false)
+            }
+        }
+        .font(.caption.monospacedDigit())
+        .multilineTextAlignment(.trailing)
+        .frame(width: 48, alignment: .trailing)
     }
 }
 

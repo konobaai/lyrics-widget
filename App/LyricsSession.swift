@@ -86,13 +86,14 @@ final class LyricsSession {
         let now = Date.now
         guard let song else {
             return .init(title: "Waiting for music", artist: "", line: "Play something in Apple Music",
-                         nextLine: "", songStart: now, songEnd: now, pausedAt: now,
+                         nextLine: "", songStart: now, songEnd: now, position: 0, pausedAt: now,
                          showsInIsland: showsInIsland)
         }
         let lines = PlaceholderLyrics.lines(at: song.position)
         let start = now.addingTimeInterval(-song.position)
         return .init(title: song.title, artist: song.artist, line: lines.current, nextLine: lines.next,
                      songStart: start, songEnd: start.addingTimeInterval(max(song.duration, song.position)),
+                     position: song.position,
                      pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
     }
 

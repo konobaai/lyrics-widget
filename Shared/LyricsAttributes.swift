@@ -10,6 +10,8 @@ nonisolated struct LyricsAttributes: ActivityAttributes {
         /// The moment the song was at 0:00, so the system can run the clock without updates from the app.
         var songStart: Date
         var songEnd: Date
+        /// Where the song was when this update was sent.
+        var position: TimeInterval
         /// Set while the music is paused.
         var pausedAt: Date?
         /// iOS has no way to hide the Dynamic Island, so turning it off leaves it empty instead.
