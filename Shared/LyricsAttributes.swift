@@ -21,5 +21,8 @@ nonisolated struct LyricsAttributes: ActivityAttributes {
         var pausedAt: Date?
         /// iOS has no way to hide the Dynamic Island, so turning it off leaves it empty instead.
         var showsInIsland = true
+        var theme = Theme.liquidGlass
+        /// The album cover's average color as 0xRRGGBB, when there is one.
+        var albumColor: Int?
     }
 }

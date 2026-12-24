@@ -24,7 +24,7 @@ struct RollingLines: View {
                     .font(.title2.bold())
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
-                    .opacity(line.id == current.id ? 1 : 0.5)
+                    .opacity(line.id == current.id ? 1 : 0.6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     // With Reduce Motion, a new identity makes the line fade in place instead of sliding.
                     .id(reduceMotion ? "\(line.id) \(line.id == current.id)" : "\(line.id)")

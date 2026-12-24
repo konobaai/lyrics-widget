@@ -8,6 +8,7 @@ struct LyricsLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LyricsAttributes.self) { context in
+            let palette = context.state.theme.palette(album: context.state.albumColor)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     SongLabel(state: context.state)
@@ -18,8 +19,13 @@ struct LyricsLiveActivity: Widget {
             }
             .padding()
             .frame(height: LyricsLiveActivity.maxHeight)
+            .foregroundStyle(.white)
+            .background { palette?.gradient }
+            // A see-through tint is what makes iOS draw real glass here. The smoke keeps white text readable.
+            .activityBackgroundTint(palette?.bottom ?? .black.opacity(0.3))
         } dynamicIsland: { context in
             let isOn = context.state.showsInIsland
+            let accent = context.state.theme.palette(album: context.state.albumColor)?.accent ?? .white
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     if isOn {
@@ -35,22 +41,25 @@ struct LyricsLiveActivity: Widget {
                         LyricLines(state: context.state, isStale: context.isStale)
                             // Fills the Island to maxHeight. Without it, the Island resizes on every longer line.
                             .frame(height: 92)
+                            .foregroundStyle(accent)
                     }
                 }
             } compactLeading: {
-                if isOn { StatusIcon(isStale: context.isStale) }
+                if isOn { StatusIcon(isStale: context.isStale).foregroundStyle(accent) }
             } compactTrailing: {
                 if isOn {
                     Text(context.state.line)
                         .font(.caption2)
+                        .foregroundStyle(accent)
                         .lineLimit(1)
                         .frame(maxWidth: 96)
                         .id(context.state.lineIndex)
                         .transition(.push(from: .bottom))
                 }
             } minimal: {
-                if isOn { StatusIcon(isStale: context.isStale) }
+                if isOn { StatusIcon(isStale: context.isStale).foregroundStyle(accent) }
             }
+            .keylineTint(accent)
             // The default margins let the rounded corners clip the clock and the bottom line.
             .contentMargins(.all, 24, for: .expanded)
         }

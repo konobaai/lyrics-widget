@@ -11,6 +11,10 @@ final class LyricsSession {
     var showsInIsland = UserDefaults.standard.object(forKey: "showsInIsland") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsInIsland, forKey: "showsInIsland") }
     }
+    var theme = Theme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .liquidGlass {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
+    }
+    private(set) var albumColor: Int?
     let keeper = BackgroundKeeper()
     let library = LyricsLibrary()
 
@@ -67,7 +71,10 @@ final class LyricsSession {
     }
 
     private func tick() async {
-        song = NowPlaying.song()
+        let playing = NowPlaying.song()
+        // The cover can arrive a moment after the song, so ask again until there is one.
+        if playing?.key != song?.key || albumColor == nil { albumColor = NowPlaying.albumColor() }
+        song = playing
         if let song { library.follow(song) }
         let now = snapshot()
         guard isRunning else {
@@ -99,7 +106,8 @@ final class LyricsSession {
         return seeked || isPaused != (old.state.pausedAt != nil) || new.state.lineIndex != old.state.lineIndex
             || new.state.line != old.state.line || new.state.nextLine != old.state.nextLine
             || new.state.title != old.state.title || new.state.artist != old.state.artist
-            || new.state.showsInIsland != old.state.showsInIsland
+            || new.state.showsInIsland != old.state.showsInIsland || new.state.theme != old.state.theme
+            || new.state.albumColor != old.state.albumColor
     }
 
     private func snapshot() -> Snapshot {
@@ -107,13 +115,14 @@ final class LyricsSession {
         guard let song else {
             return Snapshot(state: .init(title: "Waiting for music", artist: "", line: "Play something in Apple Music",
                                          nextLine: "", songStart: now, songEnd: now, position: 0, pausedAt: now,
-                                         showsInIsland: showsInIsland))
+                                         showsInIsland: showsInIsland, theme: theme))
         }
         let start = now.addingTimeInterval(-song.position)
         var state = LyricsAttributes.ContentState(
             title: song.title, artist: song.artist, line: "", nextLine: "",
             songStart: start, songEnd: start.addingTimeInterval(max(song.duration, song.position)),
-            position: song.position, pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
+            position: song.position, pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland,
+            theme: theme, albumColor: albumColor)
         switch library.state {
         case .ready(let lyrics):
             let moment = lyrics.moment(at: song.position + Self.lead)

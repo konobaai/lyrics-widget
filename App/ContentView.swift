@@ -11,6 +11,7 @@ struct ContentView: View {
             Form {
                 Section { nowPlaying }
                 if !keepsAwake || session.keeper.isDenied { frozenWarning }
+                Section("Theme") { ThemePicker(selection: $session.theme, albumColor: session.albumColor) }
                 Section {
                     Toggle("Keep running when locked", isOn: $keepsAwake)
                         .disabled(session.isRunning)
@@ -31,6 +32,7 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Lyrics")
+            .tint(.accentColor)
             .safeAreaInset(edge: .bottom) { controls }
         }
         .sheet(item: $songToFix) { LyricsPicker(song: $0, library: session.library) }

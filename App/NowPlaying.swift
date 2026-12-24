@@ -28,6 +28,10 @@ enum NowPlaying {
         return Song(title: title, artist: artist, album: "", duration: duration,
                     position: 20 + played + (played > 20 ? 60 : 0), isPlaying: true)
     }
+
+    static func albumColor() -> Int? {
+        [0xE0508C, 0x8FB4D9, 0x3FA7D6][Int(Date.now.timeIntervalSince(launch) / 40) % songs.count]
+    }
     #else
     static func requestAccess() async -> Bool {
         guard await MPMediaLibrary.requestAuthorization() == .authorized else { return false }
@@ -44,6 +48,20 @@ enum NowPlaying {
         return Song(title: item.title ?? "Unknown song", artist: item.artist ?? "", album: item.albumTitle ?? "",
                     duration: item.playbackDuration, position: position.isFinite ? position : 0,
                     isPlaying: player.playbackState == .playing)
+    }
+
+    /// The album cover's average color as 0xRRGGBB. Streamed songs don't always have a cover to read.
+    static func albumColor() -> Int? {
+        guard let cover = MPMusicPlayerController.systemMusicPlayer.nowPlayingItem?.artwork?
+            .image(at: CGSize(width: 40, height: 40))?.cgImage else { return nil }
+        // Drawing into a single pixel averages the whole image.
+        var pixel: [UInt8] = [0, 0, 0, 0]
+        let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.interpolationQuality = .medium
+        context?.draw(cover, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Int(pixel[0]) << 16 | Int(pixel[1]) << 8 | Int(pixel[2])
     }
     #endif
 }
