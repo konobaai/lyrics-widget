@@ -75,7 +75,7 @@ private struct StatusIcon: View {
     }
 }
 
-private struct SongLabel: View {
+struct SongLabel: View {
     let state: LyricsAttributes.ContentState
 
     var body: some View {
@@ -87,7 +87,7 @@ private struct SongLabel: View {
     }
 }
 
-private struct SongClock: View {
+struct SongClock: View {
     @Environment(\.isLuminanceReduced) private var isDimmed
     let state: LyricsAttributes.ContentState
 
@@ -113,14 +113,15 @@ private struct LyricLines: View {
     let isStale: Bool
 
     var body: some View {
-        RollingLines(current: .init(id: state.lineIndex, text: state.line), next: next, language: state.language)
+        RollingLines(lines: lines, language: state.language)
             .overlay(alignment: .bottomLeading) {
                 if isStale { Text("Updates stopped").font(.subheadline.bold()).foregroundStyle(.orange) }
             }
     }
 
-    private var next: RollingLines.Line? {
-        guard !isStale, let index = state.nextIndex else { return nil }
-        return .init(id: index, text: state.nextLine)
+    private var lines: [RollingLines.Line] {
+        let current = RollingLines.Line(id: state.lineIndex, text: state.line)
+        guard !isStale, let index = state.nextIndex else { return [current] }
+        return [current, .init(id: index, text: state.nextLine)]
     }
 }

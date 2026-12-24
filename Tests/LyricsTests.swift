@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import LyricsWidget
 
@@ -83,5 +84,45 @@ struct NameTests {
     @Test(arguments: [("Some One & Other", "Some One"), ("山田 太郎", "山田太郎"), ("The Band", "The Band")])
     func simplifiesArtists(artist: String, expected: String) {
         #expect(LyricsService.simplifiedArtist(artist) == expected)
+    }
+}
+
+struct WidgetSongTests {
+    private let start = Date(timeIntervalSinceReferenceDate: 800_000_000.123)
+
+    private func song(pausedAt: Date? = nil) -> WidgetSong {
+        let state = LyricsAttributes.ContentState(title: "Song", artist: "Artist", line: "", nextLine: "",
+            songStart: start, songEnd: start.addingTimeInterval(60), position: 0, pausedAt: pausedAt)
+        return WidgetSong(state: state, lyrics: Lyrics(
+            lines: Lyrics.parse("[00:10.37]one\n[00:20.11]\n[00:30.73]three\n[00:40.00]four"), language: nil))
+    }
+
+    @Test func redrawsOnEveryLineUntilTheEnd() {
+        let song = song(), dates = song.changes(from: start.addingTimeInterval(12))
+        #expect(dates.count == 5)
+        #expect(dates.map { song.lines(1, at: $0)[0].text } == ["one", "♪", "three", "four", "four"])
+        #expect(dates.map(song.isOver) == [false, false, false, false, true])
+    }
+
+    @Test func listsUpcomingLinesWithoutGaps() {
+        #expect(song().lines(3, at: start.addingTimeInterval(12)).map(\.text) == ["one", "three", "four"])
+        #expect(song().lines(3, at: start).map(\.id) == [-1, 0, 2])
+    }
+
+    @Test func holdsStillWhilePaused() {
+        let song = song(pausedAt: start.addingTimeInterval(12)), later = start.addingTimeInterval(500)
+        #expect(song.changes(from: later) == [later])
+        #expect(song.lines(1, at: later)[0].text == "one" && !song.isOver(at: later))
+    }
+
+    @Test func reloadsOnlyForRealChanges() {
+        var moved = song(), themed = song()
+        moved.state.songStart += 0.5
+        moved.state.position = 30
+        #expect(!moved.differs(from: song()))
+        moved.state.songStart += 5
+        #expect(moved.differs(from: song()))
+        themed.state.theme = .forest
+        #expect(themed.differs(from: song()) && song(pausedAt: start).differs(from: song()))
     }
 }

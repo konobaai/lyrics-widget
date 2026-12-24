@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import WidgetKit
 
 /// Follows the current song and keeps one Live Activity in step with it.
 @Observable
@@ -18,10 +19,8 @@ final class LyricsSession {
     let keeper = BackgroundKeeper()
     let library = LyricsLibrary()
 
-    /// Start each change this early, so the line has arrived by the time it is sung.
-    static let lead: TimeInterval = 0.3
-
     private var lastSent: Snapshot?
+    private var lastPublished: WidgetSong?
 
     /// What the song is showing right now.
     private struct Snapshot {
@@ -77,6 +76,7 @@ final class LyricsSession {
         song = playing
         if let song { library.follow(song) }
         let now = snapshot()
+        publish(now.state)
         guard isRunning else {
             lastSent = now
             return
@@ -96,6 +96,17 @@ final class LyricsSession {
             await activity.update(content(now))
         }
         log?.recordUpdate(pause: pause, position: song?.position ?? 0, isAwake: keeper.isHolding)
+    }
+
+    /// Hands the widgets a whole song at once. iOS limits how often they reload, so only do it when something changed.
+    private func publish(_ state: LyricsAttributes.ContentState) {
+        guard song == nil || library.state != .loading else { return }
+        var new = WidgetSong(state: state)
+        if song != nil, case .ready(let lyrics) = library.state { new.lyrics = lyrics }
+        guard lastPublished.map(new.differs) ?? true else { return }
+        lastPublished = new
+        new.save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func needsUpdate(_ new: Snapshot) -> Bool {
@@ -125,13 +136,13 @@ final class LyricsSession {
             theme: theme, albumColor: albumColor)
         switch library.state {
         case .ready(let lyrics):
-            let moment = lyrics.moment(at: song.position + Self.lead)
+            let moment = lyrics.moment(at: song.position + Lyrics.lead)
             state.line = moment.current
             state.nextLine = moment.next
             state.lineIndex = moment.index ?? -1
             state.nextIndex = moment.nextIndex
             state.language = lyrics.language
-            return Snapshot(state: state, changesAt: moment.changesAt.map { $0 - Self.lead })
+            return Snapshot(state: state, changesAt: moment.changesAt.map { $0 - Lyrics.lead })
         case .loading: state.line = "Finding lyrics…"
         case .instrumental: state.line = "Instrumental"
         case .missing: state.line = "No lyrics found"
