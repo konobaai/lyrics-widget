@@ -14,12 +14,14 @@ final class LyricsSession {
     let keeper = BackgroundKeeper()
     let library = LyricsLibrary()
 
+    /// Start each change this early, so the line has arrived by the time it is sung.
+    static let lead: TimeInterval = 0.3
+
     private var lastSent: Snapshot?
 
     /// What the song is showing right now.
     private struct Snapshot {
         var state: LyricsAttributes.ContentState
-        var lineIndex: Int?
         /// Song time of the next change, or nil when nothing more will change.
         var changesAt: TimeInterval?
     }
@@ -94,7 +96,7 @@ final class LyricsSession {
         let isPaused = new.state.pausedAt != nil
         // While playing, the start moves only when someone seeks. While paused, it drifts and means nothing.
         let seeked = !isPaused && abs(new.state.songStart.timeIntervalSince(old.state.songStart)) > 1
-        return seeked || isPaused != (old.state.pausedAt != nil) || new.lineIndex != old.lineIndex
+        return seeked || isPaused != (old.state.pausedAt != nil) || new.state.lineIndex != old.state.lineIndex
             || new.state.line != old.state.line || new.state.nextLine != old.state.nextLine
             || new.state.title != old.state.title || new.state.artist != old.state.artist
             || new.state.showsInIsland != old.state.showsInIsland
@@ -114,11 +116,13 @@ final class LyricsSession {
             position: song.position, pausedAt: song.isPlaying ? nil : now, showsInIsland: showsInIsland)
         switch library.state {
         case .ready(let lyrics):
-            let moment = lyrics.moment(at: song.position)
+            let moment = lyrics.moment(at: song.position + Self.lead)
             state.line = moment.current
             state.nextLine = moment.next
+            state.lineIndex = moment.index ?? -1
+            state.nextIndex = moment.nextIndex
             state.language = lyrics.language
-            return Snapshot(state: state, lineIndex: moment.index, changesAt: moment.changesAt)
+            return Snapshot(state: state, changesAt: moment.changesAt.map { $0 - Self.lead })
         case .loading: state.line = "Finding lyrics…"
         case .instrumental: state.line = "Instrumental"
         case .missing: state.line = "No lyrics found"

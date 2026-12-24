@@ -19,10 +19,10 @@ struct ParsingTests {
 
     @Test func findsTheLineAfterAnyJump() {
         let lyrics = Lyrics(lines: Lyrics.parse("[00:10.00]one\n[00:20.00]\n[00:30.00]three"), language: nil)
-        #expect(lyrics.moment(at: 0) == .init(index: nil, current: "♪", next: "one", changesAt: 10))
-        #expect(lyrics.moment(at: 10) == .init(index: 0, current: "one", next: "three", changesAt: 20))
-        #expect(lyrics.moment(at: 25) == .init(index: 1, current: "♪", next: "three", changesAt: 30))
-        #expect(lyrics.moment(at: 99) == .init(index: 2, current: "three", next: "", changesAt: nil))
+        #expect(lyrics.moment(at: 0) == .init(index: nil, current: "♪", next: "one", nextIndex: 0, changesAt: 10))
+        #expect(lyrics.moment(at: 10) == .init(index: 0, current: "one", next: "three", nextIndex: 2, changesAt: 20))
+        #expect(lyrics.moment(at: 25) == .init(index: 1, current: "♪", next: "three", nextIndex: 2, changesAt: 30))
+        #expect(lyrics.moment(at: 99) == .init(index: 2, current: "three", next: "", nextIndex: nil, changesAt: nil))
         #expect(Lyrics(lines: [], language: nil).moment(at: 5).current == "♪")
     }
 }

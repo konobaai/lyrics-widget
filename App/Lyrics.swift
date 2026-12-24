@@ -15,6 +15,7 @@ nonisolated struct Lyrics: Equatable {
         let index: Int?
         let current: String
         let next: String
+        let nextIndex: Int?
         /// When the line changes, or nil on the last one.
         let changesAt: TimeInterval?
     }
@@ -22,9 +23,10 @@ nonisolated struct Lyrics: Equatable {
     func moment(at position: TimeInterval) -> Moment {
         let index = lines.lastIndex { $0.time <= position }
         let rest = lines[(index.map { $0 + 1 } ?? 0)...]
+        let nextIndex = rest.firstIndex { !$0.text.isEmpty }
         let text = index.map { lines[$0].text } ?? ""
         return Moment(index: index, current: text.isEmpty ? "♪" : text,
-                      next: rest.first { !$0.text.isEmpty }?.text ?? "", changesAt: rest.first?.time)
+                      next: nextIndex.map { lines[$0].text } ?? "", nextIndex: nextIndex, changesAt: rest.first?.time)
     }
 
     /// Reads the LRC format: "[01:23.45] words", with optional repeated stamps and an offset tag.
