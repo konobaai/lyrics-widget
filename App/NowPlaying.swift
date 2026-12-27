@@ -19,6 +19,7 @@ enum NowPlaying {
         ("アイドル", "YOASOBI", 213.0), ("Ditto", "NewJeans", 186.0), ("Shape of You", "Ed Sheeran", 234.0),
     ]
 
+    static let hasAccess = true
     static func requestAccess() async -> Bool { true }
 
     static func song() -> Song? {
@@ -33,6 +34,8 @@ enum NowPlaying {
         [0xE0508C, 0x8FB4D9, 0x3FA7D6][Int(Date.now.timeIntervalSince(launch) / 40) % songs.count]
     }
     #else
+    static var hasAccess: Bool { MPMediaLibrary.authorizationStatus() == .authorized }
+
     static func requestAccess() async -> Bool {
         guard await MPMediaLibrary.requestAuthorization() == .authorized else { return false }
         // Keeps the song and position current while Music is controlled from outside this app.

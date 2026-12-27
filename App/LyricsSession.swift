@@ -1,10 +1,13 @@
 import ActivityKit
-import Foundation
+import UIKit
 import WidgetKit
 
 /// Follows the current song and keeps one Live Activity in step with it.
 @Observable
 final class LyricsSession {
+    /// One session for the app and the shortcut, which can run before any screen exists.
+    static let shared = LyricsSession()
+
     private(set) var song: Song?
     private(set) var isRunning = false
     private(set) var problem: String?
@@ -14,12 +17,24 @@ final class LyricsSession {
     var theme = Theme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .liquidGlass {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
     }
+    var keepsAwake = UserDefaults.standard.object(forKey: "keepsAwake") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(keepsAwake, forKey: "keepsAwake")
+            guard isRunning else { return }
+            keepsAwake ? keeper.start() : keeper.stop()
+        }
+    }
+    var startsByItself = UserDefaults.standard.object(forKey: "startsByItself") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(startsByItself, forKey: "startsByItself") }
+    }
     private(set) var albumColor: Int?
     let keeper = BackgroundKeeper()
     let library = LyricsLibrary()
 
     private var lastSent: Snapshot?
     private var lastPublished: WidgetSong?
+    private var watching: Task<Void, Never>?
+    private var autoStart = AutoStart()
 
     /// What the song is showing right now.
     private struct Snapshot {
@@ -29,20 +44,26 @@ final class LyricsSession {
     }
 
     /// Runs for as long as the app is open, and in the background while location keeps the app awake.
-    func watch() async {
-        while !Task.isCancelled {
-            await tick()
-            // Wake right on the next line, but look at least twice a second for skips and song changes.
-            let untilNext = lastSent?.changesAt.map { $0 - (song?.position ?? 0) } ?? 0.5
-            try? await Task.sleep(for: .seconds(min(0.5, max(0.05, untilNext))))
+    func watch() {
+        guard watching == nil else { return }
+        watching = Task {
+            while !Task.isCancelled {
+                await tick()
+                // Wake right on the next line, but look at least twice a second for skips and song changes.
+                let untilNext = lastSent?.changesAt.map { $0 - (song?.position ?? 0) } ?? 0.5
+                try? await Task.sleep(for: .seconds(min(0.5, max(0.05, untilNext))))
+            }
         }
     }
 
-    func start(keepsAwake: Bool) async {
+    func start(byItself: Bool = false) async {
         guard !isRunning else { return }
         problem = nil
+        autoStart.started(byItself: byItself)
         // An activity can outlive the app that started it, so clear any left from an earlier run.
         await endAll()
+        // The app and the shortcut can both start at once. Only the first one counts.
+        guard !isRunning else { return }
         let now = snapshot()
         do {
             _ = try Activity.request(attributes: LyricsAttributes(), content: content(now))
@@ -57,6 +78,7 @@ final class LyricsSession {
 
     func stop() async {
         isRunning = false
+        autoStart.stopped()
         keeper.stop()
         await endAll()
     }
@@ -75,8 +97,17 @@ final class LyricsSession {
         if let song { library.follow(song) }
         let now = snapshot()
         publish(now.state)
+        let isPlaying = song?.isPlaying == true
         guard isRunning else {
             lastSent = now
+            if autoStart.shouldStart(isPlaying: isPlaying), startsByItself, !keepsAwake || keeper.isDecided,
+               UIApplication.shared.applicationState == .active {
+                await start(byItself: true)
+            }
+            return
+        }
+        if autoStart.shouldEnd(isPlaying: isPlaying) {
+            await stop()
             return
         }
         let isAlive = Activity<LyricsAttributes>.activities.contains {

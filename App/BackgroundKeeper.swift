@@ -9,6 +9,9 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var isWanted = false
 
+    /// False until someone has answered the location question.
+    var isDecided: Bool { manager.authorizationStatus != .notDetermined }
+
     override init() {
         super.init()
         manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers

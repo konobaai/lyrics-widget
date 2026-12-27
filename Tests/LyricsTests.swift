@@ -162,3 +162,28 @@ struct WidgetSongTests {
         #expect(themed.differs(from: song()) && song(pausedAt: start).differs(from: song()))
     }
 }
+
+struct AutoStartTests {
+    @Test func stopIsNotUndoneUntilTheMusicPauses() {
+        var auto = AutoStart()
+        let first = auto.shouldStart(isPlaying: true)
+        auto.started(byItself: true)
+        auto.stopped()
+        let later = [true, false, true].map { auto.shouldStart(isPlaying: $0) }
+        #expect(first)
+        #expect(later == [false, false, true])
+    }
+
+    @Test func endsAfterTenQuietMinutesUnlessSomeoneTappedStart() {
+        let start = Date(timeIntervalSince1970: 0)
+        var auto = AutoStart()
+        auto.started(byItself: true, at: start)
+        let ends = [auto.shouldEnd(isPlaying: true, at: start + 1000),
+                    auto.shouldEnd(isPlaying: false, at: start + 1600),
+                    auto.shouldEnd(isPlaying: false, at: start + 1601)]
+        auto.started(byItself: false, at: start)
+        let endsAfterTap = auto.shouldEnd(isPlaying: false, at: start + 9999)
+        #expect(ends == [false, false, true])
+        #expect(!endsAfterTap)
+    }
+}

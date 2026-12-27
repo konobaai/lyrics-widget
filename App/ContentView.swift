@@ -1,23 +1,24 @@
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("keepsAwake") private var keepsAwake = true
     @State private var hasAccess = true
-    @State private var session = LyricsSession()
+    @State private var session = LyricsSession.shared
     @State private var songToFix: Song?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section { nowPlaying }
-                if !keepsAwake || session.keeper.isDenied { frozenWarning }
+                if !session.keepsAwake || session.keeper.isDenied { frozenWarning }
                 Section("Theme") { ThemePicker(selection: $session.theme, albumColor: session.albumColor) }
                 Section {
-                    Toggle("Keep running when locked", isOn: $keepsAwake)
-                        .onChange(of: keepsAwake) {
-                            guard session.isRunning else { return }
-                            keepsAwake ? session.keeper.start() : session.keeper.stop()
-                        }
+                    Toggle("Start by itself", isOn: $session.startsByItself)
+                    NavigationLink("Start when Music opens") { MusicAutomationGuide() }
+                } footer: {
+                    Text("Starts when a song plays while this app is open, and stops after 10 minutes without music.")
+                }
+                Section {
+                    Toggle("Keep running when locked", isOn: $session.keepsAwake)
                 } footer: {
                     Text("Uses your approximate location only to stay awake. It is never saved or sent.")
                 }
@@ -34,7 +35,7 @@ struct ContentView: View {
         .sheet(item: $songToFix) { LyricsPicker(song: $0, library: session.library) }
         .task {
             hasAccess = await NowPlaying.requestAccess()
-            if hasAccess { await session.watch() }
+            if hasAccess { session.watch() }
         }
     }
 
@@ -74,7 +75,7 @@ struct ContentView: View {
                 Text(problem).font(.footnote).foregroundStyle(.red)
             }
             Button {
-                Task { session.isRunning ? await session.stop() : await session.start(keepsAwake: keepsAwake) }
+                Task { session.isRunning ? await session.stop() : await session.start() }
             } label: {
                 Text(session.isRunning ? "Stop Live Activity" : "Start Live Activity")
                     .frame(maxWidth: .infinity)
