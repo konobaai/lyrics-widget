@@ -1,6 +1,6 @@
 import Foundation
 
-/// Finds lyrics on LRCLIB, a free public database. Sends only the song's title and artist.
+/// Finds lyrics on LRCLIB, a free public database. Sends only the song's title and artist, or the words someone searches for.
 nonisolated struct LyricsService {
     struct Busy: Error { let retryAfter: TimeInterval }
 
@@ -28,9 +28,18 @@ nonisolated struct LyricsService {
     }
 
     func search(title: String, artist: String?) async throws -> [LyricsMatch] {
+        var query = [URLQueryItem(name: "track_name", value: title)]
+        if let artist, !artist.isEmpty { query.append(URLQueryItem(name: "artist_name", value: artist)) }
+        return try await search(query)
+    }
+
+    func search(_ words: String) async throws -> [LyricsMatch] {
+        try await search([URLQueryItem(name: "q", value: words)])
+    }
+
+    private func search(_ query: [URLQueryItem]) async throws -> [LyricsMatch] {
         var url = URLComponents(string: "https://lrclib.net/api/search")!
-        url.queryItems = [URLQueryItem(name: "track_name", value: title)]
-        if let artist, !artist.isEmpty { url.queryItems?.append(URLQueryItem(name: "artist_name", value: artist)) }
+        url.queryItems = query
         // URLComponents leaves "+" alone, and the server would read it as a space.
         url.percentEncodedQuery = url.percentEncodedQuery?.replacing("+", with: "%2B")
         var request = URLRequest(url: url.url!, timeoutInterval: 20)

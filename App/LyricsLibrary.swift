@@ -58,6 +58,11 @@ final class LyricsLibrary {
         }
     }
 
+    /// Finds synced lyrics for any words someone types, best match first.
+    func search(_ words: String) async throws -> [LyricsMatch] {
+        try await service.search(words).filter(\.isSynced)
+    }
+
     func choose(_ match: LyricsMatch, for song: Song) {
         save(match, for: song)
         guard song.key == current else { return }

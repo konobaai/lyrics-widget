@@ -60,7 +60,7 @@ struct ContentView: View {
             SongHeader(song: song)
             LyricsPreview(state: session.library.state, position: song.position)
             if session.library.state != .loading {
-                Button("Wrong lyrics?") { songToFix = song }
+                Button(session.library.state == .missing ? "Search for lyrics" : "Wrong lyrics?") { songToFix = song }
             }
         } else {
             ContentUnavailableView("No song playing", systemImage: "music.note",
