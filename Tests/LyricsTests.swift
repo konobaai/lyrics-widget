@@ -87,6 +87,42 @@ struct NameTests {
     }
 }
 
+struct ChoiceTests {
+    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+
+    private func match(_ id: Int) -> LyricsMatch {
+        .init(id: id, trackName: "Song", artistName: "Artist", albumName: nil, duration: 200, instrumental: false,
+              syncedLyrics: "[00:01.00]made up line \(id)")
+    }
+
+    private func song(album: String = "Album", duration: Double = 200) -> Song {
+        .init(title: "Song", artist: "Artist", album: album, duration: duration, position: 0, isPlaying: true)
+    }
+
+    /// The line a freshly opened app shows for the song, or nil when it would have to search.
+    private func line(for song: Song) -> String? {
+        let library = LyricsLibrary(folder: folder)
+        library.follow(song)
+        guard case .ready(let lyrics) = library.state else { return nil }
+        return lyrics.lines.first?.text
+    }
+
+    @Test func remembersAChoiceForEveryReleaseOfTheSong() {
+        LyricsLibrary(folder: folder).choose(match(1), for: song())
+        #expect(line(for: song()) == "made up line 1")
+        #expect(line(for: song(album: "Greatest Hits", duration: 201.4)) == "made up line 1")
+        #expect(line(for: song(duration: 0)) == "made up line 1")
+        #expect(line(for: song(album: "Japanese Album", duration: 215)) == nil)
+    }
+
+    @Test func aNewChoiceReplacesTheOldOne() {
+        let library = LyricsLibrary(folder: folder)
+        library.choose(match(1), for: song())
+        library.choose(match(2), for: song(album: "Greatest Hits"))
+        #expect(line(for: song()) == "made up line 2")
+    }
+}
+
 struct WidgetSongTests {
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000.123)
 

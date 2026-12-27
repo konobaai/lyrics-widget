@@ -12,6 +12,11 @@ final class LyricsLibrary {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var retryAt: Date?
     private let service = LyricsService()
+    private let folder: URL
+
+    init(folder: URL = .applicationSupportDirectory.appending(path: "Lyrics")) {
+        self.folder = folder
+    }
 
     /// Call as often as you like. It does nothing until the song changes or a failed search is due again.
     func follow(_ song: Song) {
@@ -65,6 +70,7 @@ final class LyricsLibrary {
 
     func choose(_ match: LyricsMatch, for song: Song) {
         save(match, for: song)
+        write(LyricsChoice(duration: song.duration, match: match), to: file(named: song.choiceKey))
         guard song.key == current else { return }
         task?.cancel()
         retryAt = nil
@@ -78,24 +84,44 @@ final class LyricsLibrary {
     }
 
     // shortcut: saved lyrics are never cleared (about 5 KB a song), add a limit if it ever matters.
-    private func file(for song: Song) -> URL {
-        let name = SHA256.hash(data: Data(song.key.utf8)).map { String(format: "%02x", $0) }.joined()
-        return .applicationSupportDirectory.appending(path: "Lyrics/\(name).json")
+    private func file(named key: String) -> URL {
+        let name = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: "\(name).json")
     }
 
+    /// Someone's own choice always beats the automatic pick.
     private func load(_ song: Song) -> LyricsMatch? {
-        guard let data = try? Data(contentsOf: file(for: song)) else { return nil }
-        return try? JSONDecoder().decode(LyricsMatch.self, from: data)
+        if let choice = read(LyricsChoice.self, from: file(named: song.choiceKey)), choice.fits(song) { return choice.match }
+        return read(LyricsMatch.self, from: file(named: song.key))
     }
 
     private func save(_ match: LyricsMatch, for song: Song) {
-        let file = file(for: song)
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(match).write(to: file, options: .atomic)
+        write(match, to: file(named: song.key))
+    }
+
+    private func read<Value: Decodable>(_ type: Value.Type, from file: URL) -> Value? {
+        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+
+    private func write(_ value: some Encodable, to file: URL) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(value).write(to: file, options: .atomic)
+    }
+}
+
+/// Lyrics someone picked, used for every release of the song that is about as long.
+nonisolated struct LyricsChoice: Codable {
+    let duration: TimeInterval
+    let match: LyricsMatch
+
+    /// The length keeps a Korean and a Japanese version with the same title apart. Zero means it isn't known yet.
+    func fits(_ song: Song) -> Bool {
+        duration == 0 || song.duration == 0 || abs(duration - song.duration) <= 3
     }
 }
 
 extension Song: Identifiable {
     var id: String { key }
     var key: String { [title, artist, album, String(Int(duration.rounded()))].joined(separator: "\n") }
+    var choiceKey: String { ["choice", title, artist].joined(separator: "\n").lowercased() }
 }
